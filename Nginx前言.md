@@ -110,10 +110,70 @@ Nginx模块命名格式：ngx_模块名称_mdoule
 ```
 ## 1.5 对Web请求处理方式
 ```
-(1)  多进程方式
+(1)  多进程方式   1请求1进程，连接断开，子进程就结束；    并发量大，服务器性能差
 
-(2)  多线程方式
+(2)  多线程方式   1请求1线程，性能可以但要处理线程同步、死锁等多线程问题
 
-(3)  异步方式
+(3)  异步方式： Nginx采用的异步非阻塞的方式，预先创建主进程和多个WorkProcess,每个工作进程都采用异步非阻塞的方式
 ```
 ## 1.6 事件驱动模型
+```
+事件驱动模型构成： （1）事件收集器    （2）事件分发器       （3）事件处理器
+
+事件收集器： 将以下三种事件类型collect在一起
+            
+             （a）用户行为： 鼠标事件、键盘事件、...
+
+             （b）硬件行为： 时钟事件、中断事件、...
+
+             （c）软件行为： OS事件、应用程序事件、...
+
+事件分发器： 将事件收集器手机事件发送给目标对象
+
+事件处理器： 存储一系列的目标对象，对事件分发器的事件进行处理
+
+事件驱动模型编程思路：  
+
+（1） 1请求1进程，编码简单，创建进程开销大，服务器性能差
+
+（2） 1请求1线程，性能高，但编程要处理线程同步、死锁问题
+
+（3）IO多路复用的方式： Nginx采用事件驱动模型，除了支持poll、epoll、select外还支持rtsig模型、kqueue模型、eventport模型、dev/poll模型（将事件放在一个待处理列表）
+```
+# 二、 Nginx安装
+## 2.1 Nginx安装所依赖的工具套件
+```
+Nginx本身的安装包: https://nginx.org/en/download.html                    # 查找对应的安装包
+
+Nginx依赖的语言包： C开发套件 cmake Makefile gcc g++都需要
+
+Nginx依赖的工具包：openssl（用来支持https协议） pcre（支持正则表达式） zlib（编码压缩）
+
+wget https://nginx.org/download/nginx-1.22.1.tar.gz        # Nginx源码包
+
+yum install -y zlib zlib-dev
+
+yum install -y pcre pcre-dev
+
+wget http://www.zlib.net/zlib-1.2.11.tar.gz                # 数据压缩
+
+
+```
+## 2.2 源码编译的步骤
+```
+(1) 以cmake方式编译的源码步骤
+
+    mkdir build
+
+    cd build
+ 
+    cmake ..
+
+(2) 以Makefile方式编译源码的步骤
+
+    ./config  [可以加选项]               # 有配置文件的
+
+    make
+
+    make install
+```
