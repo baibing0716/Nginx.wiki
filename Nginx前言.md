@@ -143,7 +143,7 @@ Nginx模块命名格式：ngx_模块名称_mdoule
 # 二、 Nginx安装
 ## 2.1 Nginx安装所依赖的工具套件
 ```
-Nginx本身的安装包: https://nginx.org/en/download.html                    # 查找对应的安装包
+Nginx本身的安装包: https://nginx.org/en/download.html                    # 查找对应的安装包 Linux对应的pgp格式
 
 Nginx依赖的语言包： C开发套件 cmake Makefile gcc g++都需要
 
@@ -151,7 +151,7 @@ Nginx依赖的工具包：openssl（用来支持https协议） pcre（支持正�
 
 wget https://nginx.org/download/nginx-1.22.1.tar.gz        # Nginx源码包
 
-yum install -y zlib zlib-dev
+yum install -y openssl openssl-dev
 
 yum install -y pcre pcre-dev
 
