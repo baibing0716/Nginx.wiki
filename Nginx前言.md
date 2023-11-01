@@ -56,5 +56,64 @@ Nginx作为应用层网关解释： 一个company有上前台PC，但只有一�
 ```
 ## 1.4 Nginx的WorkerProcess的模块介绍
 ```
+Nginx模块命名格式：ngx_模块名称_mdoule
 
+模块分类： （1） 核心模块
+
+          （2） 标准HTTP模块
+
+          （3） 可选HTTP模块
+
+          （4） 邮件服务模块
+
+          （5） 第三方模块
+
+（1） 核心模块功能 （a） 主体功能： 进程管理、权限控制、错误日志记录、配置解析 （b）响应请求事件必须功能包括 事件驱动机制、正则表达式解析
+
+      ngx_core_moudle
+
+      ngx_events_moudle
+
+（2） 标准HTTP模块默认都会被编译进Nginx中， 配置时添加 --without-XXX参数则不参与编译
+
+      ngx_http_mdoule                                      配置端口、URI分析、服务器响应错误处理、别名控制等HTTP核心事务
+
+      ngx_http_access_mdoule                               基于IP地址访问控制（enable/disable）
+
+      ngx_http_auth_basic_mdoule                           基于HTTP的身份认证
+
+      ngx_http_header_filter_mdoule                        HTTP响应头
+
+      ngx_http_upstream_mdoule                             负载均衡
+
+（3） 可选HTTP模块默认不会被编译进Nginx中， 配置时添加 --with-XXX参数则参与编译
+
+      ngx_http_mp4_mdoule                                  支持将H.264/AAC编码的多媒体信息按照流文件传输（.mp4/.m4v/.m4a格式）
+
+      ngx_http_mdoule                                      支持flash
+
+（4） 邮件服务模块，默认不会编译
+
+      ngx_mail_pop3_moudle                                 支持POP3协议
+
+      ngx_mail_imap_moudle                                 支持IMAP协议
+
+      ngx_mail_smtp_moudle                                 支持SMTP协议
+
+（5） 自定义扩展模块
+
+      echo_nginx_module                                    支持在Nginx配置文件中使用echo、sleep、time及exec等Shell命令
+
+      rds_json_nginx_module                                支持Json数据的处理
+
+      lua_nginx_module                                     支持lua脚本语言
 ```
+## 1.5 对Web请求处理方式
+```
+(1)  多进程方式
+
+(2)  多线程方式
+
+(3)  异步方式
+```
+## 1.6 事件驱动模型
