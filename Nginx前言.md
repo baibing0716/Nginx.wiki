@@ -177,3 +177,13 @@ wget http://www.zlib.net/zlib-1.2.11.tar.gz                # 数据压缩
 
     make install
 ```
+## 2.3 Nginx启动
+```
+nginx可执行程序编译好的位置： /usr/local/nginx/sbin/nginx
+
+单纯启动nginx:                ./nginx
+
+加载配置启动nginx:            ./nginx  -c conf/nginx.conf
+
+停止、 重启、重新加载:         ./nginx -s stop[restart reload]
+```
