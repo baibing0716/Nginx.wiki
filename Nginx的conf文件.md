@@ -41,9 +41,9 @@ http块： （1） http全局块   文件引入、MIME-TYPE定义、日志自定
 
                            每个server块可以有（a）自己独立的server全局块  （b）多个location块
 
-         （3） location块  功能：（a）对nginx收到的形如servername/uri字符串，也就是对虚拟主机的名称（IP别名）之前的字符串进行匹配，对特定请求（GET、POST等）处理
+         （3） location块  功能：（a）对URL进行匹配
 
-                                （b）地址重定向 、数据缓存、应答控制等
+                                （b）对URL进行重定向、对URL设置proxy、负载均衡
 
                                 （c）三方模块的配置
 
@@ -178,5 +178,196 @@ open_file_cache_min_uses 1；                  # 在open_file_cache指令无效�
 
 open_file_cache_valid 60s;                    # 何时需要检查open_file_cache中缓存项目的有效信息
 --------------------------------------------------------------------------------缓冲设置------------------------------------------------------------------
+```
+## 2.3 server中负载【负载均衡】
+### 2.3.1 负载方式分类
+```
+(1) 轮询（默认）： 每个请求【按时间顺序逐一分配】到不同的后端服务器;       （若server down能自动剔除）
+
+(2) 负载均衡：     设定【请求次数weight】, 指定轮询几率;                 (若 server 1 weight 2; server 2 weight 3; req到达前2次访问server1，后3次访server2)
+
+(3) ip_hash:      【请求按IP】进行Hash函数映射到后端server，这种可以解决session问题
+
+(4) fair(三方):   【按后端server响应时间】将请求映射到后端server，响应时间短优先分配
+
+(5) url_hash(三方)：【请求按URL】进行Hash函数映射到后端server，后端server若为缓冲服务器时非常有效（Redis）
+```
+### 2.3.2 不同负载方式的配置
+```
+----------------------------------------轮询（默认）---------------------------------
+upstream bakend {
+    server 192.168.0.14;
+    server 192.168.0.15; 
+}
+----------------------------------------轮询（默认）---------------------------------
+
+-----------------------------------------负载均衡------------------------------------
+upstream bakend { 
+    server 192.168.0.14 weight=15;            # 对每一个server设置weight
+    server 192.168.0.15 weight=10;
+}
+-----------------------------------------负载均衡------------------------------------
+
+-----------------------------------------ip_hash-------------------------------------
+upstream bakend { 
+    server 192.168.0.14:88; 
+    server 192.168.0.15:80; 
+    ip_hash;                                  # 设置按IP进行hash映射
+}
+-----------------------------------------ip_hash-------------------------------------
+
+----------------------------------------url_hash-------------------------------------
+upstream backend { 
+    server 192.168.0.14:3128;                           
+    server 192.168.0.15:3128;
+    hash $request_uri;                        # $request_uri为nginx内置的变量
+    hash_method crc32;                        # hash算法crc32 
+}
+----------------------------------------url_hash-------------------------------------
+
+------------------------------------------fair---------------------------------------
+upstream bakend {
+    server 192.168.0.14;
+    server 192.168.0.15;
+    fair;
+}
+------------------------------------------fair---------------------------------------
+
+特殊情况解释：
+server 192.168.0.14:9090 down;                     # 表示当前server即192.168.0.14暂时不参与负载
+
+server 192.168.0.14:9090 backup;                   # 表示当前server即192.168.0.14当所有的非backup机器、down机器忙的时候，才会请求backup，这台机器压力是最轻的
+
+server 192.168.0.14:9090 max_fails 3;              # 允许请求失败的次数默认为1.当超过最大次数时，返回proxy_next_upstream模块定义的错误
+
+server 192.168.0.14:9090 fail_timeout 60s;         # max_fails次失败后，暂停的时间
+```
+### 2.3.3 负载均衡
+```
+负载均衡最常见的形式
+
+upstream bakend { 
+    server 192.168.0.14 weight=15;            # 对每一个server设置weight
+    server 192.168.0.15 weight=10;
+}
+
+proxy_pass http://backend/;                   # 对负载均衡的server进行设置代理服务器的端口或套接字，以及URL
+upstream bakend { 
+    server 192.168.0.14 weight=15;            # 对每一个server设置weight
+    server 192.168.0.15 weight=10;
+}
+
+nginx支持设置多组负载均衡，用来给不用的server来使用
+
+client_body_in_file_only on;                  # client post过来的数据记录到文件中用来做debug
+
+client_body_temp_path 自定义路径;              # 设置记录文件的目录 可以设置最多3层目录
+```
+### 2.3.4 反向代理
+```
+我访问服务器；
+
+代理我： 正向代理（VPN 访问外网跳转）
+
+代理服务器： 反向代理（我访问Nginx， Nginx将数据在传给真正的server）
+```
+## 2.4 location块
+```
+// 设置重定向
+location @fetch {
+    access_log /data/logs/image.log log404;
+    rewrite ^(.*)$ http://211.151.188.190:8080/face.jpg redirect; 
+}
+
+// 设置代理
+location /image { 
+   if ($http_user_agent ~* "xnp") { 
+       rewrite ^(.*)$ http://211.151.188.190:8080/face.jpg redirect; 
+   }
+ 
+   proxy_pass http://img_relay$request_uri;                                 # 设置被代理服务器的端口或套接字，以及URL
+   proxy_set_header Host $host;                                             # 以下三行固定写法 目的是将代理服务器收到的用户的信息传到真实服务器上
+   proxy_set_header X-Real-IP $remote_addr;
+   proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+  
+   error_page 404 502 = @fetch; 
+}
+```
+## 2.5 server实例
+```
+-------------------------------------示例1------------------------------------------
+server 
+{     
+    listen 80;
+     
+    server_name ******.com;
+     
+    # access_log /usr/local/nginx/logs/access_log main;
+     
+    location / {     
+        rewrite ^(.*)$ http://www.******.com/;     
+    }
+     
+    #设定查看Nginx状态的地址
+    location /NginxStatus {     
+        stub_status on;         
+        access_log on;         
+        auth_basic "NginxStatus";         
+        auth_basic_user_file conf/htpasswd;     
+    }
+
+    #禁止访问.htxxx文件
+    location ~ /\.ht {
+        deny all; 
+    }
+}
+-------------------------------------示例2------------------------------------------
+server     
+{
+     
+    listen 80;
+     
+    server_name *.***img.com;          
+     
+    location ~* \.(mp3|exe)$ {
+    
+        proxy_pass http://img_relay$request_uri;
+         
+        proxy_set_header Host $host;
+         
+        proxy_set_header X-Real-IP $remote_addr;
+         
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;    
+    }
+     
+    location / {
+    
+        if ($http_user_agent ~* "xnp") {         
+            rewrite ^(.*)$ http://i1.***img.com/help/noimg.gif;         
+        }
+     
+        proxy_pass http://img_relay$request_uri;
+         
+        proxy_set_header Host $host;
+         
+        proxy_set_header X-Real-IP $remote_addr;
+         
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+         
+        #error_page 404 http://i1.***img.com/help/noimg.gif;
+         
+        error_page 404 = @fetch;     
+    }
+     
+    #access_log off;
+     
+    location @fetch {
+    
+        access_log /data/logs/baijiaqi.log log404;
+     
+        rewrite ^(.*)$ http://i1.***img.com/help/noimg.gif redirect;    
+    }
+     
+}
 ```
 # 三、conf文件是如何被解析
