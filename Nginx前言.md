@@ -155,7 +155,7 @@ yum install -y openssl openssl-dev
 
 yum install -y pcre pcre-dev
 
-wget http://www.zlib.net/zlib-1.2.11.tar.gz                # 数据压缩
+wget http://www.zlib.net/zlib-1.2.11.tar.gz                # 数据压缩   然后 tar -zxvf  zlib-1.2.11.tar.gz -->make && make install
 
 
 ```
@@ -185,5 +185,5 @@ nginx可执行程序编译好的位置： /usr/local/nginx/sbin/nginx
 
 加载配置启动nginx:            ./nginx  -c conf/nginx.conf
 
-停止、 重启、重新加载:         ./nginx -s stop[restart reload]
+停止、重启、重新加载、优雅退出: ./nginx -s stop[restart reload quit]
 ```
