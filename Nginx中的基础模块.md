@@ -146,3 +146,73 @@ static ngx_inline ngx_int_t ngx_list_init(ngx_list_t *list, ngx_pool_t *pool, ng
 ------------------------------------------------------------------------------------------------------------------------
 详见ngx_list.h和ngx_list.c
 ```
+# 4. nginx如何定义、解析HTTP的头部信息
+## 4.1 针对http头的元素结构进行抽象
+```
+typedef struct {
+    ngx_uint_t    hash;                                  # hash用于快速检索到头部
+    ngx_str_t     key;                                   # key存储头部名称
+    ngx_str_t     value;                                 # value存储对应的值
+    u_char        *lowcase_key;                          # 指向HTTP头部名称的大小写
+} ngx_table_elt_t;
+```
+## 4.2 利用ngx_table_elt_t对http请求结构体定义
+```
+typedef struct {
+    // 链表结构体，
+    ngx_list_t                        headers;			
+ 
+    // 自定义请求头声明
+    ngx_table_elt_t                  *ts;	
+ 
+    // 解析函数执行后 存储host的数据，
+    ngx_table_elt_t                  *host;	
+    ngx_table_elt_t                  *connection;
+    ngx_table_elt_t                  *if_modified_since;
+    ngx_table_elt_t                  *if_unmodified_since;
+    ......
+} ngx_http_headers_in_t;
+```
+## 4.3 针对ngx_http_headers_in_t庞大的数据结构如何解析
+```
+typedef struct {
+    ngx_str_t                         name;	        // 请求头名
+    ngx_uint_t                        offset;		// key在整个结构中偏移量
+    ngx_http_header_handler_pt        handler;		// 回调函数
+} ngx_http_header_t;
+ 
+// 解析相对应请求头的结构体
+ngx_http_header_t  ngx_http_headers_in[] = {
+   
+    // 声明自定义请求头 key offset(计算字段偏移量) 回调函数
+    { ngx_string("ts"), offsetof(ngx_http_headers_in_t, ts),                
+                 ngx_http_process_unique_header_line },
+ 
+    { ngx_string("Host"), offsetof(ngx_http_headers_in_t, host),
+                 ngx_http_process_host },
+	....(省略)
+};
+```
+## 4.4 回调函数的实现
+```
+static ngx_int_t ngx_http_process_unique_header_line(ngx_http_request_t *r, ngx_table_elt_t *h, ngx_uint_t offset)
+{
+    ngx_table_elt_t  **ph;
+
+    ph = (ngx_table_elt_t **) ((char *) &r->headers_in + offset);              // 利用地址偏移计算key对应的value，
+
+    if (*ph == NULL) {
+        *ph = h;
+        return NGX_OK;
+    }
+
+    ngx_log_error(NGX_LOG_INFO, r->connection->log, 0,
+                  "client sent duplicate header line: \"%V: %V\", "
+                  "previous value: \"%V: %V\"",
+                  &h->key, &h->value, &(*ph)->key, &(*ph)->value);
+
+    ngx_http_finalize_request(r, NGX_HTTP_BAD_REQUEST);
+
+    return NGX_ERROR;
+}
+```
