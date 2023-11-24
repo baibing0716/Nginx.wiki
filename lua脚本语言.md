@@ -39,3 +39,54 @@ print("hello lua")
 
     访问一个未初始化的全局变量也不会出错，得到结果是nil， 删除全局变量只需将变量赋值为nil即可【变量为nil就认为此变量不存在】
 ```
+## 1.3 lua的数据类型
+```
+数据类型	        描述
+nil	                这个最简单，只有值nil属于该类，表示一个无效值（在条件表达式中相当于false）。
+
+boolean	                包含两个值：false和true。
+
+number	                表示双精度类型的实浮点数
+
+string	                字符串由一对双引号或单引号来表示
+
+function	        由 C 或 Lua 编写的函数
+
+userdata	        表示任意存储在变量中的C数据结构
+
+thread	                表示执行的独立线路，用于执行协同程序
+
+table	                Lua 中的表（table）其实是一个"关联数组"（associative arrays），数组的索引可以是数字、字符串或表类型。
+                        在 Lua 里，table 的创建是通过"构造表达式"来完成，最简单构造表达式是{}，用来创建一个空表。
+```
+## 1.4  数据类型的细说
+```
+(1) 查看Lua的数据类型--------type(变量名)
+
+print(type("Hello world"))      --> string
+print(type(10.4*3))             --> number
+print(type(print))              --> function
+print(type(true))               --> boolean
+print(type(nil))                --> nil
+print(type({}))                 --> table
+
+(2) nil
+
+(3) boolean
+
+(4) string
+
+(5) number
+
+(6) function
+
+(7) table
+
+(8) coroutine【Lua 协程】：拥有独立的stack、局部变量、和指令指针； 【共享全局变量和其它大部分东西】
+
+    coroutine和thread的区别： 同一时刻coroutine只能运行一个； 处于running状态的coroutine只有被挂起的时候才会暂停;
+
+                             同一时刻thread可以多个同时运行； 
+
+(9) userdata 用户自定义数据主要是为了将C、C++的数据传递给Lua（struct或指针）
+```
