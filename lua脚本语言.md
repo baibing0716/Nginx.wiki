@@ -71,16 +71,154 @@ print(type(nil))                --> nil
 print(type({}))                 --> table
 
 (2) nil
+    （a） nil 类型表示一种没有任何有效值，它只有一个值 -- nil             # print(type(aa)) 输出： nil   【aa变量不存在，但不会报错】
 
-(3) boolean
+    （b） 对于全局变量和table，如果赋值为nil，表示delete                  
 
-(4) string
+    （c） nil作为比较的时候，必须添加“”                                  # type(X) == nil  输出： false  type(X) == "nil" 输出： true 【X变量不存在】
 
-(5) number
+--------------------------------------------------------------
+tab1 = { key1 = "val1", key2 = "val2", "val3" }
+for k, v in pairs(tab1) do
+    print(k .. " - " .. v)                          
+end
+ 
+tab1.key1 = nil
+for k, v in pairs(tab1) do
+    print(k .. " - " .. v)
+end
 
-(6) function
+输出：
+-- 第一部分的输出如下：
+1 - val3                       -- val3的key未指定，默认从1开始
+key2 - val2
+key1 - val1
+
+-- 第二部分的输出如下：
+1 - val3                       -- tab1.key1 = nil将key1的键值对进行了删除
+key2 - val2
+--------------------------------------------------------------
+(3) boolean --------Lua脚本语言只将nil和false看作是false，其余的都是true  
+
+--------------------------------------------------------------            
+if false or nil then
+    print("至少有一个是 true")
+else
+    print("false 和 nil 都为 false")             -- 执行的else语句
+end
+
+if 0 then
+    print("数字 0 是 true")                      -- 执行的if语句
+else
+    print("数字 0 为 false")
+end
+--------------------------------------------------------------
+(4) string 
+        （a）‘’和“”是一样的； 用"[[  ]]"包裹"一块"字符串
+
+        （b）在对一个数字的字符串进行操作时，Lua会尝试将数字字符串转化为一个数字    print("2" + "6")  输出 8.0   【2 和 6的类型为字符串】
+
+         (c) 字符串连接 ..                                                       print(127 .. 428) 输出 127428  print("a" .. 'b') 输出 ab
+
+        （d）字符串长度 #                                                        len = "www.runoob.com"  print(#len) 输出 14
+--------------------------------------------------------------
+html = [[
+<html>
+<head></head>
+<body>
+    <a href="http://www.runoob.com/">菜鸟教程</a>
+</body>
+</html>
+]]
+print(html)
+
+(5) number -------只有一种类型即double类型
+
+(6) function -----函数被当作"First-Class Value"，函数可以被存储在变量中
+
+-------------------------阶乘示例------------------------
+-- function_test.lua 脚本文件
+function factorial1(n)
+    if n == 0 then
+        return 1
+    else
+        return n * factorial1(n - 1)
+    end
+end
+print(factorial1(5))                                     # 120
+factorial2 = factorial1                                  # 函数名就是一个变量
+print(factorial2(5))                                     # 120
+-------------------------阶乘示例------------------------
+
+-------------------------匿名函数------------------------
+-- function_test2.lua 脚本文件
+function testFun(tab,fun)                                # fun为匿名函数
+        for k ,v in pairs(tab) do
+                print(fun(k,v));                         # 实际调用fun 
+        end
+end
+
+tab={key1="val1",key2="val2"};
+testFun(tab,
+function(key,val)                                        # 匿名函数
+        return key.."="..val;
+end
+);
+-------------------------匿名函数------------------------
 
 (7) table
+    
+      （a） table的创建是通过“构造表达式”完成，最简单{}表示空表，也可以直接对table进行初始化
+
+      （b） table本质是“关联数组”；  数组的index可以是数字也可以是字符串
+
+      （c） Lua的数组的index默认是从1开始
+
+      （d） Lua的table不会固定长度大小，有新数据add时table的长度会自动增长，未被初始化的table默认都是nil
+--------------------------------------------------------
+#!/usr/bin/lua
+
+a = {}
+a["k"] = "val" --add data
+
+num = 10
+a[num] = 22
+
+a[num] = a[num] + 11
+
+for k,v in pairs(a) do
+   print(k .. " : " .. v)
+end
+
+输出：
+10 : 33
+k : val
+--------------------------------------------------------
+-- table_test2.lua 脚本文件
+local tbl = {"apple", "pear", "orange", "grape"}
+for key, val in pairs(tbl) do
+    print("Key", key)
+end
+
+输出：
+Key    1
+Key    2
+Key    3
+Key    4
+--------------------------------------------------------
+-- table_test3.lua 脚本文件
+a3 = {}
+for i = 1, 10 do
+    a3[i] = i
+end
+a3["key"] = "val"
+print(a3["key"])
+print(a3["none"])
+
+输出：
+val
+nil
+--------------------------------------------------------
 
 (8) coroutine【Lua 协程】：拥有独立的stack、局部变量、和指令指针； 【共享全局变量和其它大部分东西】
 
