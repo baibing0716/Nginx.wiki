@@ -65,3 +65,134 @@ end
 myprint(10)                                                            
 add(2,5,myprint)                                                       -- myprint 函数作为参数传递
 ```
+## 1.6 【可变参数】函数
+```
+---------------------------------函数参数可变参数列表-----------------------------------------
+function average(...)                                                  -- ...表示可变参数
+   result = 0
+   local arg={...}                                                     -- arg 为一个表，局部变量                        
+   for i,v in ipairs(arg) do
+      result = result + v
+   end
+   print("总共传入 " .. #arg .. " 个数")                                ---> 等价写法  print("总共传入 " .. select("#", ...) .. " 个数")                     
+   return result/#arg                                                  -- #arg表示可变参数的个数 等价写法 return result / select("#", ...)
+end
+
+print("平均值为",average(10,5,3,4,5,6))
+
+---------------------------------函数参数部分为不可变----------------------------------------
+function fwrite(fmt, ...)                                              ---> 固定的参数fmt
+    return io.write(string.format(fmt, ...))    
+end
+
+fwrite("runoob\n")                                                     --->fmt = "runoob", 没有变长参数。  
+fwrite("%d%d\n", 1, 2)                                                 --->fmt = "%d%d", 变长参数为 1 和 2
+
+-----------------------------------遍历可变参数函数------------------------------------------
+function f(...)
+    a = select(3,...)                                                  --> 从第三个位置开始，变量 a 对应右边变量列表的第一个参数
+    print (a)
+    print (select(3,...))                                              --> 打印所有列表参数
+end
+
+f(0,1,2,3,4,5)
+
+输出：
+2
+2       3       4       5
+
+####### 总结
+select('#', …)        返回可变参数的长度
+
+select(n, …)          用于返回从起点 n 开始到结束位置的所有参数列表
+
+------------------------------------------------------------------------------------------
+示例：
+do  
+    function foo(...)  
+        for i = 1, select('#', ...) do  -->获取参数总数
+            local arg = select(i, ...); -->读取参数，arg 对应的是右边变量列表的第一个参数
+            print("arg", arg);  
+        end  
+    end  
+ 
+    foo(1, 2, 3, 4);  
+end
+
+输出：
+arg    1
+arg    2
+arg    3
+arg    4
+```
+# 二、 再说Lua迭代器------通C++中iterator概念一致
+## 2.1  泛型for循环引出
+```
+格式： 
+for k, v in pairs(t) do                        -------> （1）迭代函数 pairs()  （2）状态常量t   （3）控制变量 k,v键值对
+    print(k, v)
+end
+
+示例：
+array = {"Google", "Runoob"}
+
+for key,value in ipairs(array)
+do
+   print(key, value)
+end
+```
+## 2.2 【无状态】的迭代器
+```
+-------------------------------------------------------------------------
+for i,n in square,3,0                             ---> 无状态迭代器遍历 i 索引不变 状态常量 3 
+do
+   print(i,n)
+end
+
+输出结果：
+1    1
+2    4
+3    9
+-------------------------------------------------------------------------
+-------------------------------------------------------------------------
+function iter (a, i)
+    i = i + 1
+    local v = a[i]
+    if v then
+       return i, v
+    end
+end
+ 
+function ipairs (a)
+    return iter, a, 0
+end
+
+执行流程： 调用 ipairs(a) 开始循环时， 初始值： 迭代器函数iter  状态常量 a    控制变量的初始值 0
+
+          再调用 iter(a,0) 返回 1, a[1]（除非 a[1]=nil）;  第二次迭代调用 iter(a,1) 返回 2;   ......直到第一个 nil 元素
+-------------------------------------------------------------------------
+```
+## 2.3 【多状态】的迭代器
+```
+// 迭代器要保存遍历过程中多个状态信息 （1）闭包  （2）将状态信息封装在table结构中，然后将table作为迭代器状态常量
+array = {"Google", "Runoob"}
+
+function elementIterator (collection)
+   local index = 0
+   local count = #collection
+   -- 闭包函数
+   return function ()
+      index = index + 1
+      if index <= count
+      then
+         --  返回迭代器的当前元素
+         return collection[index]
+      end
+   end
+end
+
+for element in elementIterator(array)
+do
+   print(element)
+end
+```
