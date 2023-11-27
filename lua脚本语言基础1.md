@@ -228,3 +228,174 @@ nil
 
 (9) userdata 用户自定义数据主要是为了将C、C++的数据传递给Lua（struct或指针）
 ```
+# 二、流程控制语句
+## 2.1 循环
+### 2.1.1 while循环
+```
+格式：
+    while(condition)
+        do
+        statements
+    end
+
+while循环嵌套格式：
+    while(condition)
+    do
+       while(condition)
+       do
+          statements
+       end
+       statements
+    end
+---------------------------------
+示例：
+    a=10
+    while( a < 20 )
+    do
+        print("a 的值为:", a)
+        a = a+1
+    end    
+---------------------------------
+```
+### 2.1.2 for循环
+```
+#################################
+格式1： 数值for循环--------特点for数值循环的三个表达式在循环开始前一次性求值，以后都不再会求值*********
+for var=exp1,exp2,exp3 do                             -- var从exp1变化到exp2，变化的步长递增步长为exp3, exp3不写默认为1
+    <执行体>  
+end  
+
+示例1：
+for i=10,1,-1 do
+    print(i)
+end
+
+示例2：
+function f(x)  
+    print("function")  
+    return x*2  
+end
+for i=1, f(5) do
+    print(i)                                           -- 同示例1的打印 【原因：循环的三个表达式只会执行一次】
+end
+#################################
+#################################
+格式2： 泛型for循环--------通过迭代器函数遍历           --针对key-value格式的遍历 
+
+示例1：
+a = {"one", "two", "three"}
+for i, v in ipairs(a) do                               --i 数组索引值 v对应index数组元素 ipairs时Lua语言的迭代器函数
+    print(i, v)
+end 
+
+示例2：
+days = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"}  
+for i,v in ipairs(days) do
+    print(v)
+end  
+#################################
+```
+### 2.1.3 repeat...until循环
+```
+格式：
+    repeat
+        statements
+    until( condition )
+
+示例：
+    a = 10
+    repeat
+        print("a的值为:", a)
+        a = a + 1
+    until( a > 15 )
+```
+## 2.1.4 其它关键字------没有continue关键字
+```
+break终止循环 
+
+goto 跳转到lable                      -- label的格式 :: Label ::
+
+示例1：
+local a = 1
+::label:: print("--- goto label ---")
+
+a = a+1
+if a < 3 then
+    goto label                       -- a 小于 3 的时候跳转到标签 label
+end
+
+输出：
+--- goto label ---
+--- goto label ---
+
+示例2：
+i = 0
+::s1:: do                            -- 标签为s1  do ... end包裹了执行体
+  print(i)
+  i = i+1
+end
+if i>3 then
+  os.exit()   -- i 大于 3 时退出
+end
+goto s1
+
+输出： 0 1 2 3
+``` 
+## 2.2 条件判断
+```
+(1) 最简单的if语句格式
+
+if(布尔表达式) then
+   --[ 在布尔表达式为 true 时执行的语句 --]
+end
+
+示例：
+a = 10;
+if (a < 20) then
+   print("a 小于20");
+end
+print("a的值为：", a)
+
+(2) if else 语句
+if(布尔表达式) then
+   --[ 布尔表达式为 true 时执行该语句块 --]
+else
+   --[ 布尔表达式为 false 时执行该语句块 --]
+end
+
+示例：
+a = 100;
+if (a < 20) then
+   print("a 小于20");
+else
+   print("a 大于20");
+end
+print("a的值为：", a)
+
+(3) if else if else语句
+格式：
+if( 布尔表达式 1) then
+   --[ 在布尔表达式 1 为 true 时执行该语句块 --]
+
+elseif( 布尔表达式 2) then
+   --[ 在布尔表达式 2 为 true 时执行该语句块 --]
+
+elseif( 布尔表达式 3) then
+   --[ 在布尔表达式 3 为 true 时执行该语句块 --]
+else 
+   --[ 如果以上布尔表达式都不为 true 则执行该语句块 --]
+end
+
+示例：
+a = 100;
+if (a == 20) then
+   print("a 等于20");
+else if (a == 30) then
+   print("a 等于30");
+else if (a == 40) then
+   print("a 等于40");
+else 
+   print("没有匹配a的值")
+end
+print("a的值为：", a)
+```
