@@ -160,13 +160,223 @@ print(mytable)
 ```
 (1) 创建协程
 
+local co = coroutine.create(func)               # 创建协程对象，返回协程对象；参数是一个函数， 和resume配合使用时候唤醒函数并调用
+
 (2) resume
+
+local status, result = coroutine.resume(co)     # 启动协程 
+
+local status, result = coroutine.resume(co, 40) # 启动协程, 并传入一个值
 
 (3) yeild
 
+local val = coroutine.yield("暂停当前协程的执行")# 暂停当前协程的运行
+
 (4) 协程状态获取
 
+local status = coroutine.status(co)            # 获取当前协程的状态 dead suspending running（三种）
+
 (5) 协程ID获取
+
+local coID = coroutine.running()               # 获取当前协程ID
+
+(6) 协程包装器                                 # 将协程对象作为可调用函数对象
+
+co = coroutine.wrap(
+    function(i)
+        print(i);
+    end
+)
+
+co(5)
+```
+## 2.2 协程示例
+```
+function foo()
+    print("11111111")
+    local value = coroutine.yield("22222222")
+    print("协同程序 foo 恢复执行，传入的值为: " .. tostring(value))
+    print("33333333")
+end
+
+local co = coroutine.create(foo)                                 -- 创建协同程序
+
+local status, result = coroutine.resume(co)                      -- 启动协同程序
+print(result)                                                    -- 输出: 22222222
+
+status, result = coroutine.resume(co, 42)                        -- 恢复协同程序的执行，并传入一个值
+print(result)                                                    -- 输出: 协同程序 foo 恢复执行，传入的值为: 42
+
+输出：
+11111111
+22222222
+协同程序 foo 恢复执行，传入的值为:42
+33333333
+nil
+
+-------------------------------生产者消费者------------------------------------
+local newProductor
+
+function productor()
+     local i = 0
+     while true do
+          i = i + 1
+          send(i)     -- 将生产的物品发送给消费者
+     end
+end
+
+function consumer()
+     while true do
+          local i = receive()     -- 从生产者那里得到物品
+          print(i)
+     end
+end
+
+function receive()
+     local status, value = coroutine.resume(newProductor)
+     return value
+end
+
+function send(x)
+     coroutine.yield(x)     -- x表示需要发送的值，值返回以后，就挂起该协同程序
+end
+
+-- 启动程序
+newProductor = coroutine.create(productor)
+consumer()
+
+输出：
+1 2 3 ......
+-------------------------------生产者消费者------------------------------------
+-- coroutine_test.lua 文件
+-- 创建了一个新的协同程序对象 co，其中协同程序函数打印传入的参数 i
+co = coroutine.create(
+    function(i)
+        print(i);
+    end
+)
+-- 使用 coroutine.resume 启动协同程序 co 的执行，并传入参数 1。协同程序开始执行，打印输出为 1
+coroutine.resume(co, 1)   -- 1
+
+-- 通过 coroutine.status 检查协同程序 co 的状态，输出为 dead，表示协同程序已经执行完毕
+print(coroutine.status(co))  -- dead
+ 
+print("----------")
+
+-- 使用 coroutine.wrap 创建了一个协同程序包装器，将协同程序函数转换为一个可直接调用的函数对象
+co = coroutine.wrap(
+    function(i)
+        print(i);
+    end
+)
+ 
+co(1)
+ 
+print("----------")
+-- 创建了另一个协同程序对象 co2，其中的协同程序函数通过循环打印数字 1 到 10，在循环到 3 的时候输出当前协同程序的状态和正在运行的线程
+co2 = coroutine.create(
+    function()
+        for i=1,10 do
+            print(i)
+            if i == 3 then
+                print(coroutine.status(co2))  --running
+                print(coroutine.running()) --thread:XXXXXX
+            end
+            coroutine.yield()
+        end
+    end
+)
+
+-- 连续调用 coroutine.resume 启动协同程序 co2 的执行
+coroutine.resume(co2) --1
+coroutine.resume(co2) --2
+coroutine.resume(co2) --3
+
+-- 通过 coroutine.status 检查协同程序 co2 的状态，输出为 suspended，表示协同程序暂停执行
+print(coroutine.status(co2))   -- suspended
+print(coroutine.running())
+ 
+print("----------")
+
+输出：
+1
+dead
+----------
+1
+----------
+1
+2
+3
+running
+thread: 0x7fb801c05868    false
+suspended
+thread: 0x7fb801c04c88    true
+----------
+```
+## 2.3 协程和线程的区别
+```
+调度： 线程由OS决定抢占式调度机制    协程由用户自定义调度
+
+并发： 线程支持并发                 协程在某一时刻只能有一个在运行
+
+内存： 线程 独立堆栈、上下文         协程共享堆栈、上下文
+
+数据共享： 线程共享加锁             协程可以通过参数传递，数据隔离性较好
 ```
 # 三、 Lua的文件IO
-# 四、 Lua的面向对象浅述
+## 3.1 简单模式文件读写
+```
+file = io.open("test.lua", "r")                       -- 以只读方式打开文件
+
+io.input(file)                                        -- 设置默认输入文件为 test.lua
+
+print(io.read())                                      -- 输出文件第一行
+
+io.close(file)                                        -- 关闭打开的文件
+
+file = io.open("test.lua", "a")                       -- 以追加的方式打开只写文件
+
+io.output(file)                                       -- 设置默认输出文件为 test.lua
+
+io.write("--  test.lua 文件末尾注释")                  -- 在文件最后一行添加 Lua 注释
+
+io.close(file)                                         -- 关闭打开的文件
+
+---------------------------------rw的时候模式------------------------------------
+io.read("*n")                                          # 读取一个数字并返回
+
+io.read("*a")                                          # 读取整个文件并返回
+
+io.read("*l")                                          # 读取下一行并返回 在文件尾EOF返回nil
+
+io.read(8)                                             # 读取8个字符的字符串并返回
+---------------------------------rw的时候模式------------------------------------
+io.tmpfile():返回一个临时文件句柄，该文件以更新模式打开，程序结束时自动删除
+
+io.type(file): 检测obj是否一个可用的文件句柄
+
+io.flush(): 向文件写入缓冲中的所有数据
+
+io.lines(optional file name): 返回一个迭代函数，每次调用将获得文件中的一行内容，当到文件尾时，将返回 nil，但不关闭文件。
+```
+## 3.2 完全模式的IO
+```
+// 同一时间对多个文件处理 使用 file::函数名 替换 io.函数名
+
+file = io.open("test.lua", "r")                                   -- 以只读方式打开文件
+
+print(file:read())                                                -- 输出文件第一行
+
+file:close()                                                      -- 关闭打开的文件
+
+file = io.open("test.lua", "a")                                   -- 以附加的方式打开只写文件
+
+file:write("--test")                                              -- 在文件最后一行添加 Lua 注释
+
+file:close()                                                      -- 关闭打开的文件
+
+其余的方法与简单模式用户雷同
+for line in io.lines("main.lua") do
+　　print(line)
+end
+```
