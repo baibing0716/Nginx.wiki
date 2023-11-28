@@ -265,7 +265,45 @@ module.func3()                              -- m.func3()
 ```
 ## 4.2 Lua模块的加载机制
 ```
-require导入模块的搜索机制： （1）先从环境变量 LUA_PATH 的值搜索
+require导入模块的搜索机制： （1）搜索Lua文件Path存放在全局变量 package.path 中，package.path = LUA_PATH环境变量中的值
 
-                           （2）LUA_PATH 不存在编译时， 默认路径初始化 ~/.profile
+                           （2）LUA_PATH 不存在编译时， 默认路径初始化 ~/.profile 或 ~/.bashrc
+
+（I）把“~/lua/”路径添加到LUA_PATH环境变量中
+
+export LUA_PATH="~/lua/?.lua;;"              # 文件路径以 ";" 号分隔，最后的 2 个 ";;" 表示新加的路径后面加上原来的默认路径
+
+source ~/.profile
+
+(II) 假定package.path的值是
+     /Users/dengjoe/lua/?.lua;./?.lua;/usr/local/share/lua/5.1/?.lua;/usr/local/share/lua/5.1/?/init.lua;/usr/local/lib/lua/5.1/?.lua;/usr/local/lib/lua/5.1/?/init.lua
+
+     调用require("moudle")时尝试打开以下文件目录去搜索目标
+
+      /Users/dengjoe/lua/module.lua;
+      ./module.lua
+      /usr/local/share/lua/5.1/module.lua
+      /usr/local/share/lua/5.1/module/init.lua
+      /usr/local/lib/lua/5.1/module.lua
+      /usr/local/lib/lua/5.1/module/init.lua
+     
+     如果找到了目标文件，则会调用 package.loadfile 来加载模块; 否则，就会去找 C 程序库 搜索全局变量 package.cpath获取，而变量则是通过LUA_CPATH初始化;
+
+     这样搜索的文件就是dll或so文件，如果搜索到那么require 就会通过 package.loadlib 来加载它;
+```
+## 4.3 C语言包作为动态库供Lua模块进行调用
+```
+Lua提供了一个loadlib的函数提供了所有动态库连接的概念
+
+loadlib(动态库的绝对路径, "初始化函数")
+
+--- 写法1
+local path = "/usr/local/lua/lib/libluasocket.so"                 # C语言动态库的绝对路径
+
+local f = loadlib(path, "luaopen_socket")                         # 加载动态库，并执行luaopen_socket初始化函数
+
+--- 写法2
+local path = "/usr/local/lua/lib/libluasocket.so"                 --或者 path = "C:\\windows\\luasocket.dll"，这是 Window 平台下
+local f = assert(loadlib(path, "luaopen_socket"))
+f()                                                               -- 真正打开库
 ```
