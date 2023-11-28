@@ -226,3 +226,46 @@ print("mytable 索引为 wow 的元素是 ", mytable["wow"])    -- 输出： myt
         print(k,v)
     end
 ```
+# 四、Lua的模块、包（table实现）
+## 4.1 Lua模块
+```
+Lua模块的本质： 讲就是将某个文件的全局变量、函数等组成一个table， 然后将table返回供其它文件调用
+
+---------------------------------定义Lua模块---------------------------------
+-- 文件名为 module.lua
+-- 定义一个名为 module 的模块
+module = {}
+ 
+-- 定义一个常量
+module.constant = "这是一个常量"                 -- moudle.constant 全局变量
+ 
+-- 定义一个函数
+function module.func1()                          -- moudle.fun1
+    io.write("这是一个公有函数！\n")           
+end
+ 
+local function func2()                           -- 私有函数不提供给外部
+    print("这是一个私有函数！")
+end
+ 
+function module.func3()                          -- 通过moudle.func3包裹私有函数
+    func2()
+end
+ 
+return module                                    --返回组织后的moudle
+---------------------------------定义Lua模块---------------------------------
+
+---------------------------------加载Lua模块---------------------------------
+-- test_module.lua 文件
+
+require("module")                           -- 另外写法 local m = require("module")
+print(module.constant)                      -- print(m.constant)
+module.func3()                              -- m.func3()
+---------------------------------加载Lua模块---------------------------------
+```
+## 4.2 Lua模块的加载机制
+```
+require导入模块的搜索机制： （1）先从环境变量 LUA_PATH 的值搜索
+
+                           （2）LUA_PATH 不存在编译时， 默认路径初始化 ~/.profile
+```
